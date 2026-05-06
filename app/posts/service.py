@@ -49,3 +49,33 @@ def delete_post(db: Session, db_post: models.Post) -> None:
     db.delete(db_post)
     db.commit()
 
+
+def create_comment(
+    db: Session,
+    post_id: int,
+    comment: schemas.CommentCreate,
+) -> models.Comment:
+    db_comment = models.Comment(post_id=post_id, **comment.model_dump())
+    db.add(db_comment)
+    db.commit()
+    db.refresh(db_comment)
+    return db_comment
+
+
+def get_comments(db: Session, post_id: int) -> list[models.Comment]:
+    statement = (
+        select(models.Comment)
+        .where(models.Comment.post_id == post_id)
+        .order_by(models.Comment.id)
+    )
+    return list(db.scalars(statement))
+
+
+def get_comment(db: Session, comment_id: int) -> models.Comment | None:
+    return db.get(models.Comment, comment_id)
+
+
+def delete_comment(db: Session, db_comment: models.Comment) -> None:
+    db.delete(db_comment)
+    db.commit()
+

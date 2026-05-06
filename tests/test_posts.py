@@ -107,3 +107,54 @@ def test_delete_post():
 
     assert delete_response.status_code == 204
     assert read_response.status_code == 404
+
+
+def test_create_and_list_comments():
+    created = client.post(
+        "/posts",
+        json={"title": "Commented post", "content": "Content"},
+    ).json()
+
+    create_response = client.post(
+        f"/posts/{created['id']}/comments",
+        json={"author": "Jane", "content": "Nice post"},
+    )
+    list_response = client.get(f"/posts/{created['id']}/comments")
+
+    assert create_response.status_code == 201
+    assert create_response.json()["author"] == "Jane"
+    assert create_response.json()["content"] == "Nice post"
+    assert create_response.json()["post_id"] == created["id"]
+    assert list_response.status_code == 200
+    assert len(list_response.json()) == 1
+    assert list_response.json()[0]["content"] == "Nice post"
+
+
+def test_delete_comment():
+    created = client.post(
+        "/posts",
+        json={"title": "Comment delete post", "content": "Content"},
+    ).json()
+    comment = client.post(
+        f"/posts/{created['id']}/comments",
+        json={"content": "Remove me"},
+    ).json()
+
+    delete_response = client.delete(
+        f"/posts/{created['id']}/comments/{comment['id']}",
+    )
+    list_response = client.get(f"/posts/{created['id']}/comments")
+
+    assert delete_response.status_code == 204
+    assert list_response.json() == []
+
+
+def test_comment_post_not_found():
+    response = client.post(
+        "/posts/999/comments",
+        json={"content": "Missing post"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Post not found"
+
