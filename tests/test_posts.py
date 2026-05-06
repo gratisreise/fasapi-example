@@ -50,6 +50,7 @@ def test_create_post():
     assert data["title"] == "First post"
     assert data["content"] == "Hello blog"
     assert data["published"] is True
+    assert data["likes_count"] == 0
 
 
 def test_list_and_read_posts():
@@ -158,3 +159,33 @@ def test_comment_post_not_found():
     assert response.status_code == 404
     assert response.json()["detail"] == "Post not found"
 
+
+def test_like_and_unlike_post():
+    created = client.post(
+        "/posts",
+        json={"title": "Liked post", "content": "Content"},
+    ).json()
+
+    first_like = client.post(f"/posts/{created['id']}/like")
+    second_like = client.post(f"/posts/{created['id']}/like")
+    read_response = client.get(f"/posts/{created['id']}")
+    unlike_response = client.delete(f"/posts/{created['id']}/like")
+
+    assert first_like.status_code == 200
+    assert first_like.json()["likes_count"] == 1
+    assert second_like.json()["likes_count"] == 2
+    assert read_response.json()["likes_count"] == 2
+    assert unlike_response.status_code == 200
+    assert unlike_response.json()["likes_count"] == 1
+
+
+def test_unlike_without_existing_like_keeps_count_at_zero():
+    created = client.post(
+        "/posts",
+        json={"title": "No likes", "content": "Content"},
+    ).json()
+
+    response = client.delete(f"/posts/{created['id']}/like")
+
+    assert response.status_code == 200
+    assert response.json()["likes_count"] == 0

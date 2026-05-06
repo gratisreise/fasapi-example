@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from app.posts import models, schemas
@@ -79,3 +79,29 @@ def delete_comment(db: Session, db_comment: models.Comment) -> None:
     db.delete(db_comment)
     db.commit()
 
+
+def like_post(db: Session, post_id: int) -> int:
+    db.add(models.Like(post_id=post_id))
+    db.commit()
+    return get_likes_count(db, post_id)
+
+
+def unlike_post(db: Session, post_id: int) -> int:
+    statement = (
+        select(models.Like)
+        .where(models.Like.post_id == post_id)
+        .order_by(desc(models.Like.id))
+        .limit(1)
+    )
+    db_like = db.scalar(statement)
+    if db_like is not None:
+        db.delete(db_like)
+        db.commit()
+    return get_likes_count(db, post_id)
+
+
+def get_likes_count(db: Session, post_id: int) -> int:
+    statement = select(func.count()).select_from(models.Like).where(
+        models.Like.post_id == post_id,
+    )
+    return db.scalar(statement) or 0

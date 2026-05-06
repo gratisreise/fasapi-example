@@ -27,6 +27,14 @@ class Post(Base):
         back_populates="post",
         cascade="all, delete-orphan",
     )
+    likes: Mapped[list["Like"]] = relationship(
+        back_populates="post",
+        cascade="all, delete-orphan",
+    )
+
+    @property
+    def likes_count(self) -> int:
+        return len(self.likes)
 
 
 class Comment(Base):
@@ -51,3 +59,18 @@ class Comment(Base):
 
     post: Mapped[Post] = relationship(back_populates="comments")
 
+
+class Like(Base):
+    __tablename__ = "likes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    post_id: Mapped[int] = mapped_column(
+        ForeignKey("posts.id", ondelete="CASCADE"),
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    post: Mapped[Post] = relationship(back_populates="likes")

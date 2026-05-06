@@ -125,3 +125,26 @@ def delete_comment(
     service.delete_comment(db, db_comment)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+
+@router.post("/{post_id}/like", response_model=schemas.LikeRead)
+def like_post(post_id: int, db: Session = Depends(get_db)):
+    db_post = service.get_post(db, post_id)
+    if db_post is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Post not found",
+        )
+    likes_count = service.like_post(db, post_id)
+    return schemas.LikeRead(post_id=post_id, likes_count=likes_count)
+
+
+@router.delete("/{post_id}/like", response_model=schemas.LikeRead)
+def unlike_post(post_id: int, db: Session = Depends(get_db)):
+    db_post = service.get_post(db, post_id)
+    if db_post is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Post not found",
+        )
+    likes_count = service.unlike_post(db, post_id)
+    return schemas.LikeRead(post_id=post_id, likes_count=likes_count)

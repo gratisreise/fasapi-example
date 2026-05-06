@@ -27,6 +27,7 @@ class PostRead(PostBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    likes_count: int
     created_at: datetime
     updated_at: datetime
 
@@ -48,3 +49,7 @@ class CommentRead(CommentBase):
     created_at: datetime
     updated_at: datetime
 
+
+class LikeRead(BaseModel):
+    post_id: int
+    likes_count: int
